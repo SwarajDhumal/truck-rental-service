@@ -13,6 +13,9 @@ export default function Navbar() { // Changed "navbar" to "Navbar"
         </svg>
 
         <NavLink className="nav" to="/">Home</NavLink>
+        <NavLink className="nav" to="/pods">Pods</NavLink>
+        <NavLink className="nav" to="/bills">Bills</NavLink>
+        <NavLink className="nav" to="/daily">Daily</NavLink>
         <NavLink className="nav" to="/Tracking">Live tracking</NavLink>
         <NavLink className="nav" to="/Account">Your account</NavLink>
         <NavLink className="nav" to="/Bookings">Your bookings</NavLink>
