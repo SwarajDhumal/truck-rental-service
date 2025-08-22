@@ -1,0 +1,169 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Budgets and financial data
+  budgets     Budget[]
+  transactions Transaction[]
+  pods        Pod[]
+  
+  // Settings
+  currency    String   @default("INR")
+  timezone    String   @default("Asia/Kolkata")
+  isActive    Boolean  @default(true)
+
+  @@map("users")
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  amount      Decimal  @db.Decimal(10, 2)
+  currency    String   @default("INR")
+  startDate   DateTime
+  endDate     DateTime
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pods        Pod[]
+  categories  Category[]
+
+  @@map("budgets")
+}
+
+model Pod {
+  id          String   @id @default(cuid())
+  budgetId    String
+  userId      String
+  name        String
+  startDate   DateTime
+  endDate     DateTime
+  allocatedAmount Decimal @db.Decimal(10, 2)
+  spentAmount Decimal @db.Decimal(10, 2) @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  budget      Budget       @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  safeToSpend SafeToSpend?
+
+  @@map("pods")
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  budgetId    String
+  name        String
+  color       String?
+  icon        String?
+  allocatedAmount Decimal @db.Decimal(10, 2)
+  spentAmount Decimal @db.Decimal(10, 2) @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  budget      Budget       @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  @@map("categories")
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  podId       String?
+  categoryId  String?
+  userId      String
+  amount      Decimal  @db.Decimal(10, 2)
+  currency    String   @default("INR")
+  description String
+  type        TransactionType
+  paymentMethod PaymentMethod
+  date        DateTime @default(now())
+  isRecurring Boolean  @default(false)
+  recurringId String?
+  metadata    Json?    // For UPI/SMS parsing data
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  pod         Pod?         @relation(fields: [podId], references: [id], onDelete: SetNull)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+model SafeToSpend {
+  id          String   @id @default(cuid())
+  podId       String   @unique
+  amount      Decimal  @db.Decimal(10, 2)
+  lastCalculated DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relationships
+  pod         Pod         @relation(fields: [podId], references: [id], onDelete: Cascade)
+
+  @@map("safe_to_spend")
+}
+
+model Bill {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  amount      Decimal  @db.Decimal(10, 2)
+  currency    String   @default("INR")
+  dueDate     DateTime
+  frequency   BillFrequency
+  isPaid      Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("bills")
+}
+
+enum TransactionType {
+  EXPENSE
+  INCOME
+  TRANSFER
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  CARD
+  BANK_TRANSFER
+  WALLET
+  OTHER
+}
+
+enum BillFrequency {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
